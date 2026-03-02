@@ -23,6 +23,8 @@ programSchema.pre('deleteOne', { document: true, query: false }, async function 
   const UserProgress = mongoose.model('UserProgress');
   await Task.deleteMany({ program: programId });
   await UserProgress.deleteMany({ program: programId });
+  const ProgramEnrollment = mongoose.model('ProgramEnrollment');
+  await ProgramEnrollment.deleteMany({ program: programId });
   console.log(`[CASCADE] Cleaned up tasks and progress for program ${programId}`);
   next();
 });
@@ -35,8 +37,11 @@ programSchema.pre('findOneAndDelete', async function (next) {
     const UserProgress = mongoose.model('UserProgress');
     await Task.deleteMany({ program: doc._id });
     await UserProgress.deleteMany({ program: doc._id });
+    const ProgramEnrollment = mongoose.model('ProgramEnrollment');
+    await ProgramEnrollment.deleteMany({ program: doc._id });
   }
   next();
 });
 
 module.exports = mongoose.model('Program', programSchema);
+

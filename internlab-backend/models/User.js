@@ -1,16 +1,11 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-// ── Compound Indexes ──────────────────────────────────────────────────────────
-// email is unique; refresh token lookup needs (userId + token hash)
-// Most frequent query: findById on login, so _id is already indexed.
-
 const refreshTokenSchema = new mongoose.Schema({
   token: { type: String, required: true },
-  family: { type: String, required: true },  // FIX: token rotation family tracking
+  family: { type: String, required: true },
   issuedAt: { type: Date, default: Date.now },
   expiresAt: { type: Date, required: true },
-  // Grace period: allow old token for 30s after rotation to handle concurrent requests
   gracePeriodUntil: { type: Date, default: null },
   revoked: { type: Boolean, default: false },
 }, { _id: false });
@@ -21,15 +16,21 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true, minlength: 8, select: false },
   role: { type: String, enum: ['admin', 'mentor', 'intern'], default: 'intern' },
   isActive: { type: Boolean, default: true },
+  emailVerified: { type: Boolean, default: false },
+  emailVerificationTokenHash: { type: String, select: false },
+  emailVerificationExpiresAt: { type: Date, select: false },
+  passwordResetTokenHash: { type: String, select: false },
+  passwordResetExpiresAt: { type: Date, select: false },
+  mfaEnabled: { type: Boolean, default: false },
+  mfaSecret: { type: String, select: false },
+  mfaRecoveryCodes: { type: [String], select: false, default: [] },
   refreshTokens: { type: [refreshTokenSchema], default: [] },
   passwordChangedAt: { type: Date },
+  lastLoginAt: { type: Date },
 }, { timestamps: true });
 
-// ── Compound Index: token family lookups ──────────────────────────────────────
-userSchema.index({ email: 1 });
 userSchema.index({ 'refreshTokens.family': 1 });
 
-// ── Pre-save: hash password ───────────────────────────────────────────────────
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
   this.password = await bcrypt.hash(this.password, 12);
@@ -41,11 +42,15 @@ userSchema.methods.comparePassword = async function (candidate, hashedPassword) 
   return bcrypt.compare(candidate, hashedPassword);
 };
 
-// ── Prune expired refresh tokens on save ─────────────────────────────────────
 userSchema.pre('save', function (next) {
   const now = new Date();
-  this.refreshTokens = this.refreshTokens.filter(t => t.expiresAt > now && !t.revoked);
+  this.refreshTokens = this.refreshTokens.filter((t) => {
+    if (t.expiresAt <= now) return false;
+    if (!t.revoked) return true;
+    return !!(t.gracePeriodUntil && t.gracePeriodUntil > now);
+  });
   next();
 });
 
 module.exports = mongoose.model('User', userSchema);
+
