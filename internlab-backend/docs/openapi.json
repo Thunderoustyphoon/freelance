@@ -1,0 +1,257 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Internlab Backend API",
+    "version": "2.1.0",
+    "description": "Production-hardened Internlab/Auth-System backend API"
+  },
+  "servers": [
+    { "url": "http://localhost:5000", "description": "Local Development" }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Authentication & MFA" },
+    { "name": "Programs", "description": "Internship Program Management" },
+    { "name": "Progress", "description": "User Progress Tracking" },
+    { "name": "Ops", "description": "Health & Monitoring" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/health/live": {
+      "get": { "tags": ["Ops"], "summary": "Liveness probe", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/v1/health/ready": {
+      "get": { "tags": ["Ops"], "summary": "Readiness probe", "responses": { "200": { "description": "Ready" } } }
+    },
+    "/api/v1/metrics": {
+      "get": { "tags": ["Ops"], "summary": "Prometheus metrics", "responses": { "200": { "description": "Metrics text" } } }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register intern account",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["name","email","password"], "properties": { "name": {"type":"string"}, "email": {"type":"string"}, "password": {"type":"string"} } } } }
+        },
+        "responses": { "201": { "description": "Registered" } }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Verify email",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["token"], "properties": { "token": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Verified" } }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Resend verification",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Sent" } }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["email","password"], "properties": { "email": {"type":"string"}, "password": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Authenticated" } }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Refresh access token",
+        "responses": { "200": { "description": "Refreshed" } }
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Request password reset",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Accepted" } }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Reset password",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["token","password"], "properties": { "token": {"type":"string"}, "password": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Reset" } }
+      }
+    },
+    "/api/v1/auth/mfa/setup": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Setup MFA",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "MFA secret and QR Code" } }
+      }
+    },
+    "/api/v1/auth/mfa/enable": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Enable MFA",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["code"], "properties": { "code": {"type":"string", "description": "6-digit TOTP code"} } } } }
+        },
+        "responses": { "200": { "description": "Enabled" } }
+      }
+    },
+    "/api/v1/auth/mfa/disable": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Disable MFA",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["code"], "properties": { "code": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Disabled" } }
+      }
+    },
+    "/api/v1/auth/mfa/verify-login": {
+  "post": {
+    "tags": ["Auth"],
+    "summary": "Verify MFA Code to complete Login",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["email", "code"],
+            "properties": {
+              "email": { "type": "string", "format": "email" },
+              "code": { "type": "string", "description": "6-digit code from Microsoft Authenticator" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": { "description": "Login Successful - Returns JWT" }
+    }
+  }
+},
+    "/api/v1/auth/provision-user": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Admin provision user",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["name","email","role"], "properties": { "name": {"type":"string"}, "email": {"type":"string"}, "role": {"type":"string", "enum": ["user", "admin"]} } } } }
+        },
+        "responses": { "201": { "description": "Provisioned" } }
+      }
+    },
+"/api/v1/auth/logout": {
+  "post": {
+    "tags": ["Auth"],
+    "summary": "Logout current session",
+    "security": [{ "bearerAuth": [] }],  
+    "responses": {
+      "200": { "description": "Logged out" }
+    }
+  }
+},
+
+"/api/v1/auth/logout-all": {
+  "post": {
+    "tags": ["Auth"],
+    "summary": "Logout all sessions",
+    "description": "Deletes all refresh tokens for the user from the database.",
+    "security": [{ "bearerAuth": [] }],
+    "responses": {
+      "200": { "description": "All sessions terminated" }
+    }
+  }
+},
+
+    "/api/v1/programs": {
+      "get": { "tags": ["Programs"], "summary": "List programs", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "List" } } },
+      "post": {
+        "tags": ["Programs"],
+        "summary": "Create program",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["title","description"], "properties": { "title": {"type":"string"}, "description": {"type":"string"} } } } }
+        },
+        "responses": { "201": { "description": "Created" } }
+      }
+    },
+    "/api/v1/programs/{id}": {
+      "get": { "tags": ["Programs"], "summary": "Get by ID", "security": [{ "bearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Program" } } },
+      "put": {
+        "tags": ["Programs"],
+        "summary": "Update program",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "title": {"type":"string"}, "description": {"type":"string"} } } } }
+        },
+        "responses": { "200": { "description": "Updated" } }
+      },
+      "delete": { "tags": ["Programs"], "summary": "Delete", "security": [{ "bearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Deleted" } } }
+    },
+    "/api/v1/programs/{id}/dashboard": {
+      "get": { "tags": ["Programs"], "summary": "Dashboard", "security": [{ "bearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Data" } } }
+    },
+    "/api/v1/programs/{id}/enroll": {
+      "post": { "tags": ["Programs"], "summary": "Enroll self", "security": [{ "bearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "201": { "description": "Enrolled" } } }
+    },
+    "/api/v1/progress/program/{programId}": {
+      "get": {
+        "tags": ["Progress"],
+        "summary": "Get my progress",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "programId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Progress" } }
+      }
+    },
+    "/api/v1/progress": {
+      "post": {
+        "tags": ["Progress"],
+        "summary": "Upsert progress",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["programId","taskId","status"], "properties": { "programId": {"type":"string"}, "taskId": {"type":"string"}, "status": {"type":"string", "enum": ["pending", "completed"]} } } } }
+        },
+        "responses": { "200": { "description": "Updated" } }
+      }
+    }
+  }
+}
+

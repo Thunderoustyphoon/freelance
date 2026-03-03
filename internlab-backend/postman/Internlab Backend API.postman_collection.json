@@ -1,0 +1,85 @@
+{
+  "info": {
+    "name": "Internlab Backend API",
+    "description": "Postman collection for Internlab production-hardened backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "programId", "value": "" },
+    { "key": "userId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Ops",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/live" } },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/ready" } },
+        { "name": "Swagger JSON", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/openapi.json" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Intern User\",\n  \"email\": \"intern@example.com\",\n  \"password\": \"Password123\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"intern@example.com\",\n  \"password\": \"Password123\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        { "name": "Refresh", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/auth/refresh" } },
+        { "name": "Logout", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/auth/logout" } }
+      ]
+    },
+    {
+      "name": "Programs",
+      "item": [
+        { "name": "List Programs", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/programs" } },
+        {
+          "name": "Create Program",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Backend Internship\",\n  \"description\": \"Node + Mongo internship track\",\n  \"duration\": 8,\n  \"status\": \"active\",\n  \"tags\": [\"node\", \"mongodb\"]\n}" },
+            "url": "{{baseUrl}}/api/v1/programs"
+          }
+        },
+        { "name": "Get Program", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/programs/{{programId}}" } },
+        {
+          "name": "Enroll Intern",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"status\": \"active\"\n}" },
+            "url": "{{baseUrl}}/api/v1/programs/{{programId}}/enroll"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Progress",
+      "item": [
+        { "name": "Get My Progress", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/progress/program/{{programId}}" } }
+      ]
+    }
+  ]
+}

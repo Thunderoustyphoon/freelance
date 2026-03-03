@@ -1,41 +1,39 @@
-const AppError = require('../utils/AppError');
+const { AppError } = require('../utils/AppError'); // Ensure {} is here
 
-const errorHandler = (err, req, res, next) => {
-  let error = { ...err, message: err.message };
+const errorHandler = (err, req, res, _next) => {
+  // Use the original message if it's already an AppError, or map it
+  let error = err;
 
-  // Mongoose duplicate key
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
-    error = new AppError(`${field} already exists`, 409);
+    const field = Object.keys(err.keyValue || {})[0] || 'resource';
+    error = new AppError(409, `${field} already exists`); // Fixed parameter order (409 first)
   }
 
-  // Mongoose cast error (invalid ObjectId)
   if (err.name === 'CastError') {
-    error = new AppError(`Invalid ${err.path}: ${err.value}`, 400);
+    error = new AppError(400, `Invalid ${err.path}: ${err.value}`);
   }
 
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    const messages = Object.values(err.errors).map(e => e.message).join(', ');
-    error = new AppError(`Validation failed: ${messages}`, 400);
-  }
+  if (err.name === 'JsonWebTokenError') error = new AppError(401, 'Invalid token');
+  if (err.name === 'TokenExpiredError') error = new AppError(401, 'Token expired');
 
-  // JWT errors
-  if (err.name === 'JsonWebTokenError') error = new AppError('Invalid token', 401);
-  if (err.name === 'TokenExpiredError') error = new AppError('Token expired', 401);
-
+  // FIX: Use statusCode and message from the error object directly
   const statusCode = error.statusCode || 500;
-  const message = error.isOperational ? error.message : 'Internal Server Error';
+  
+  // Use error.message directly so your "Invalid Email" shows up
+  const message = error.message || 'Internal Server Error';
 
-  if (process.env.NODE_ENV === 'development') {
-    console.error('[Error]', err);
+  if (req.log) {
+    req.log.error({ err, statusCode }, 'request-error');
   }
 
   res.status(statusCode).json({
     success: false,
-    message,
+    message: message, // <--- This will now show the actual Zod error
+    requestId: req.requestId || req.id,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 };
 
 module.exports = errorHandler;
+
+
