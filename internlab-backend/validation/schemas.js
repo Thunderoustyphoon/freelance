@@ -23,7 +23,10 @@ const resetPasswordSchema = z.object({
   password: z.string().min(8),
 });
 
-const mfaVerifySchema = z.object({ token: z.string().min(6).max(10) });
+const mfaVerifySchema = z.object({
+  email: z.string().email().optional(), // Now it's allowed but not forced
+  code: z.string().min(6).max(10)
+});
 
 const provisionUserSchema = z.object({
   name: z.string().min(1).max(100),

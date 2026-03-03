@@ -6,6 +6,7 @@ const { AppError } = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const logger = require('../utils/logger');
 const { notifyEmail } = require('../utils/notify');
+const { v4: uuidv4 } = require('uuid');
 const {
   signAccessToken,
   signRefreshToken,
@@ -311,15 +312,21 @@ exports.resetPassword = asyncHandler(async (req, res, next) => {
   return res.json({ success: true, message: 'Password reset successful. Please login again.' });
 });
 
-exports.setupMfa = asyncHandler(async (req, res) => {
+exports.setupMfa = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id).select('+mfaSecret mfaEnabled');
+
+  // Prevent generating a new secret if MFA is already active
+  if (user.mfaEnabled) {
+    return next(new AppError(400, 'MFA is already enabled. Disable it first to reset.'));
+  }
+
   const secret = speakeasy.generateSecret({
     name: `Internlab (${user.email})`,
     issuer: 'Internlab',
   });
 
   user.mfaSecret = secret.base32;
-  user.mfaEnabled = false;
+  user.mfaEnabled = false; // Remains false until verified via /enable
   await user.save();
 
   const qrCodeDataUrl = await qrcode.toDataURL(secret.otpauth_url);
@@ -327,6 +334,7 @@ exports.setupMfa = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
+      // Only reveal the raw secret in non-production for debugging
       secret: process.env.NODE_ENV === 'production' ? undefined : secret.base32,
       otpauthUrl: secret.otpauth_url,
       qrCodeDataUrl,
@@ -335,39 +343,50 @@ exports.setupMfa = asyncHandler(async (req, res) => {
 });
 
 exports.enableMfa = asyncHandler(async (req, res, next) => {
-  const user = await User.findById(req.user._id).select('+mfaSecret mfaEnabled');
-  if (!user?.mfaSecret) return next(new AppError(400,'MFA setup is required first'));
+  // 1. Include refreshTokens to prevent the pre-save middleware from crashing
+  const user = await User.findById(req.user._id).select('+mfaSecret mfaEnabled refreshTokens');
+  
+  if (!user?.mfaSecret) return next(new AppError(400, 'MFA setup is required first'));
+  if (user.mfaEnabled) return next(new AppError(400, 'MFA is already enabled'));
+
+  // 2. Sanitize: Remove spaces or dashes if the user/app added them
+  const cleanCode = req.body.code.replace(/\s|-/g, '');
 
   const isValid = speakeasy.totp.verify({
     secret: user.mfaSecret,
     encoding: 'base32',
-    token: req.body.token,
-    window: 1,
+    token: cleanCode, 
+    window: 4, // INCREASED: Allows for ~90 seconds of clock drift (more like GitHub)
   });
 
-  if (!isValid) return next(new AppError(400,'Invalid MFA token'));
+  if (!isValid) {
+    return next(new AppError(400, 'Invalid MFA code. Please ensure your phone time is synced.'));
+  }
 
   user.mfaEnabled = true;
-  await user.save();
+  await user.save(); // Now safe because we selected refreshTokens above
 
   res.json({ success: true, message: 'MFA enabled successfully' });
 });
 
 exports.disableMfa = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id).select('+mfaSecret mfaEnabled');
-  if (!user?.mfaEnabled) return next(new AppError(400,'MFA is not enabled'));
+  
+  if (!user?.mfaEnabled) return next(new AppError(400, 'MFA is not enabled'));
 
+  // CHANGED: Use req.body.code to match Zod and Swagger
   const isValid = speakeasy.totp.verify({
     secret: user.mfaSecret,
     encoding: 'base32',
-    token: req.body.token,
+    token: req.body.code,
     window: 1,
   });
 
-  if (!isValid) return next(new AppError(400,'Invalid MFA token'));
+  if (!isValid) return next(new AppError(400, 'Invalid MFA code'));
 
+  // Reset MFA fields
   user.mfaEnabled = false;
-  user.mfaSecret = undefined;
+  user.mfaSecret = undefined; 
   await user.save();
 
   res.json({ success: true, message: 'MFA disabled successfully' });
@@ -424,4 +443,75 @@ exports.logoutAll = asyncHandler(async (req, res) => {
   await user.save();
   clearRefreshCookie(res);
   res.json({ success: true, message: 'Logged out from all devices' });
+});
+
+exports.verifyMfaLogin = asyncHandler(async (req, res, next) => {
+  // Add this log to see the RAW body before destructuring
+  console.log("RAW BODY RECEIVED:", req.body); 
+
+  const { email, code } = req.body;
+  
+  // ... rest of your logic
+  
+  // DEBUG LOGS
+  console.log("--- DEBUG START ---");
+  console.log("Request Email:", `"${email}"`);
+  
+  // Try finding the user first WITHOUT selection to see if the user exists at all
+  const user = await User.findOne({ email }).select('+mfaSecret +mfaEnabled refreshTokens');
+  
+  console.log("User Found in DB:", !!user);
+  if (user) {
+    console.log("User MFA Enabled status:", user.mfaEnabled);
+  }
+  console.log("--- DEBUG END ---");
+
+  if (!user || !user.mfaEnabled) {
+    return next(new AppError(401, 'MFA is not enabled or user not found'));
+  }
+  // ... rest of code
+  
+
+  // 2. Verify TOTP
+  const isValid = speakeasy.totp.verify({
+    secret: user.mfaSecret,
+    encoding: 'base32',
+    token: code.replace(/\s/g, ''),
+    window: 4, 
+  });
+
+  if (!isValid) {
+    return next(new AppError(401, 'Invalid MFA code'));
+  }
+
+  // 3. Use YOUR project's sign functions
+  const accessToken = signAccessToken(user._id);
+  const refreshToken = signRefreshToken(user._id);
+
+  // 4. Hash the refresh token before saving (matching your utils)
+  const hashedToken = hashToken(refreshToken);
+
+  // 5. Push to refreshTokens array
+  user.refreshTokens.push({
+    token: hashedToken, // Save the HASHED version
+    family: uuidv4(),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+  });
+
+  await user.save();
+
+  // 6. Return the RAW refreshToken to the user (they store this)
+  res.json({
+    success: true,
+    message: 'Login successful',
+    data: {
+      accessToken,
+      refreshToken, // User gets the unhashed version
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email
+      }
+    }
+  });
 });

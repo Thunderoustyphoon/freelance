@@ -1,49 +1,50 @@
 {
-    "name":  "internlab-backend",
-    "version":  "2.0.0",
-    "description":  "Production-hardened Internlab/Auth-System backend",
-    "main":  "server.js",
-    "type":  "commonjs",
-    "scripts":  {
-                    "start":  "node server.js",
-                    "dev":  "nodemon server.js",
-                    "test":  "jest --runInBand",
-                    "lint":  "eslint .",
-                    "check:syntax":  "node --check app.js \u0026\u0026 node --check server.js \u0026\u0026 node --check config/db.js \u0026\u0026 node --check config/env.js \u0026\u0026 node --check controllers/authController.js \u0026\u0026 node --check controllers/programController.js \u0026\u0026 node --check controllers/progressController.js \u0026\u0026 node --check middleware/authenticate.js \u0026\u0026 node --check middleware/errorHandler.js \u0026\u0026 node --check middleware/metrics.js \u0026\u0026 node --check middleware/rateLimiter.js \u0026\u0026 node --check middleware/requestContext.js \u0026\u0026 node --check middleware/validate.js \u0026\u0026 node --check models/Program.js \u0026\u0026 node --check models/ProgramEnrollment.js \u0026\u0026 node --check models/Task.js \u0026\u0026 node --check models/User.js \u0026\u0026 node --check models/UserProgress.js \u0026\u0026 node --check routes/auth.js \u0026\u0026 node --check routes/programs.js \u0026\u0026 node --check routes/progress.js \u0026\u0026 node --check utils/AppError.js \u0026\u0026 node --check utils/asyncHandler.js \u0026\u0026 node --check utils/jwt.js \u0026\u0026 node --check utils/logger.js \u0026\u0026 node --check utils/metrics.js \u0026\u0026 node --check utils/notify.js \u0026\u0026 node --check utils/programAccess.js \u0026\u0026 node --check validation/schemas.js"
-                },
-    "engines":  {
-                    "node":  "\u003e=18"
-                },
-    "dependencies":  {
-                         "@sentry/node":  "^8.44.0",
-                         "bcryptjs":  "^2.4.3",
-                         "cookie-parser":  "^1.4.7",
-                         "cors":  "^2.8.5",
-                         "dotenv":  "^16.4.5",
-                         "express":  "^4.21.2",
-                         "express-rate-limit":  "^7.4.1",
-                         "helmet":  "^7.1.0",
-                         "ioredis":  "^5.4.1",
-                         "jsonwebtoken":  "^9.0.2",
-                         "mongoose":  "^8.8.4",
-                         "pino":  "^9.5.0",
-                         "prom-client":  "^15.1.3",
-                         "qrcode":  "^1.5.4",
-                         "rate-limit-redis":  "^4.2.0",
-                         "speakeasy":  "^2.0.0",
-                         "zod":  "^3.23.8",
-                         "swagger-ui-express":  "^5.0.1"
-                     },
-    "devDependencies":  {
-                            "eslint":  "^9.14.0",
-                            "jest":  "^29.7.0",
-                            "nodemon":  "^3.1.7",
-                            "supertest":  "^7.0.0"
-                        },
-    "jest":  {
-                 "testEnvironment":  "node",
-                 "testMatch":  [
-                                   "**/tests/**/*.test.js"
-                               ]
-             }
+    "name": "internlab-backend",
+    "version": "2.0.0",
+    "description": "Production-hardened Internlab/Auth-System backend",
+    "main": "server.js",
+    "type": "commonjs",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "nodemon server.js",
+        "test": "jest --runInBand",
+        "lint": "eslint .",
+        "check:syntax": "node --check app.js && node --check server.js && node --check config/db.js && node --check config/env.js && node --check controllers/authController.js && node --check controllers/programController.js && node --check controllers/progressController.js && node --check middleware/authenticate.js && node --check middleware/errorHandler.js && node --check middleware/metrics.js && node --check middleware/rateLimiter.js && node --check middleware/requestContext.js && node --check middleware/validate.js && node --check models/Program.js && node --check models/ProgramEnrollment.js && node --check models/Task.js && node --check models/User.js && node --check models/UserProgress.js && node --check routes/auth.js && node --check routes/programs.js && node --check routes/progress.js && node --check utils/AppError.js && node --check utils/asyncHandler.js && node --check utils/jwt.js && node --check utils/logger.js && node --check utils/metrics.js && node --check utils/notify.js && node --check utils/programAccess.js && node --check validation/schemas.js"
+    },
+    "engines": {
+        "node": ">=18"
+    },
+    "dependencies": {
+        "@sentry/node": "^8.44.0",
+        "bcryptjs": "^2.4.3",
+        "cookie-parser": "^1.4.7",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.5",
+        "express": "^4.21.2",
+        "express-rate-limit": "^7.4.1",
+        "helmet": "^7.1.0",
+        "ioredis": "^5.4.1",
+        "jsonwebtoken": "^9.0.2",
+        "mongoose": "^8.8.4",
+        "pino": "^9.5.0",
+        "prom-client": "^15.1.3",
+        "qrcode": "^1.5.4",
+        "rate-limit-redis": "^4.2.0",
+        "speakeasy": "^2.0.0",
+        "swagger-ui-express": "^5.0.1",
+        "uuid": "^13.0.0",
+        "zod": "^3.23.8"
+    },
+    "devDependencies": {
+        "eslint": "^9.14.0",
+        "jest": "^29.7.0",
+        "nodemon": "^3.1.7",
+        "supertest": "^7.0.0"
+    },
+    "jest": {
+        "testEnvironment": "node",
+        "testMatch": [
+            "**/tests/**/*.test.js"
+        ]
+    }
 }

@@ -14,6 +14,7 @@ const {
   provisionUser,
   logout,
   logoutAll,
+  verifyMfaLogin,
 } = require('../controllers/authController');
 const { authenticate, authorize } = require('../middleware/authenticate');
 const validate = require('../middleware/validate');
@@ -44,5 +45,7 @@ router.post('/mfa/disable', authenticate, validate({ body: mfaVerifySchema }), d
 router.post('/provision-user', authenticate, authorize('admin'), validate({ body: provisionUserSchema }), provisionUser);
 router.post('/logout', authenticate, logout);
 router.post('/logout-all', authenticate, logoutAll);
+// This route completes the login process after password verification
+router.post('/mfa/verify-login', validate(mfaVerifySchema), verifyMfaLogin);
 
 module.exports = router;

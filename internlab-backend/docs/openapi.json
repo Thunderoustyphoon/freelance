@@ -138,6 +138,30 @@
         "responses": { "200": { "description": "Disabled" } }
       }
     },
+    "/api/v1/auth/mfa/verify-login": {
+  "post": {
+    "tags": ["Auth"],
+    "summary": "Verify MFA Code to complete Login",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["email", "code"],
+            "properties": {
+              "email": { "type": "string", "format": "email" },
+              "code": { "type": "string", "description": "6-digit code from Microsoft Authenticator" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": { "description": "Login Successful - Returns JWT" }
+    }
+  }
+},
     "/api/v1/auth/provision-user": {
       "post": {
         "tags": ["Auth"],

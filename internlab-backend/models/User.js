@@ -43,12 +43,15 @@ userSchema.methods.comparePassword = async function (candidate, hashedPassword) 
 };
 
 userSchema.pre('save', function (next) {
-  const now = new Date();
-  this.refreshTokens = this.refreshTokens.filter((t) => {
-    if (t.expiresAt <= now) return false;
-    if (!t.revoked) return true;
-    return !!(t.gracePeriodUntil && t.gracePeriodUntil > now);
-  });
+  // Only run the cleanup logic if refreshTokens was actually loaded
+  if (this.refreshTokens && Array.isArray(this.refreshTokens)) {
+    const now = new Date();
+    this.refreshTokens = this.refreshTokens.filter((t) => {
+      if (t.expiresAt <= now) return false;
+      if (!t.revoked) return true;
+      return !!(t.gracePeriodUntil && t.gracePeriodUntil > now);
+    });
+  }
   next();
 });
 
